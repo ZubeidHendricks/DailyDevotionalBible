@@ -1,0 +1,24 @@
+Hadith Reader brings the major collections of hadith to your pocket — beautifully, bilingually, and completely offline.
+
+36,000+ AUTHENTIC NARRATIONS
+• Sahih al-Bukhari and Sahih Muslim — free
+• Sunan Abi Dawud, Jami' at-Tirmidhi, Sunan an-Nasa'i, Sunan Ibn Majah, Muwatta Malik, 40 Hadith Nawawi, 40 Hadith Qudsi — with Pro
+• Arabic text alongside the English translation
+• Authenticity grade (Sahih / Hasan / Da'if) on every narration
+
+READ & REFLECT
+• Hadith of the Day, every morning
+• Full-text search in English and Arabic
+• Bookmark the narrations that move you
+• Share any hadith with its source citation
+
+WORKS COMPLETELY OFFLINE
+The entire library is on your device — read anywhere, no connection needed.
+SUBSCRIPTIONS
+Pro is an auto-renewing subscription (yearly or weekly). Payment is charged to your Apple ID at confirmation; it renews unless cancelled at least 24 hours before the period ends. Manage or cancel anytime in your Apple ID settings.
+
+PRIVACY FIRST
+Everything runs on your device — nothing is uploaded.
+
+Terms: https://zubeidhendricks.github.io/HadithReader/terms.html
+Privacy: https://zubeidhendricks.github.io/HadithReader/privacy.html
