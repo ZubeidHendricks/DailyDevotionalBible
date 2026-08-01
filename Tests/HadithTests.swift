@@ -61,3 +61,42 @@ final class HadithTests: XCTestCase {
         XCTAssertFalse(today!.text.isEmpty)
     }
 }
+
+final class ReadingProgressTests: XCTestCase {
+    private func makeProgress() -> ReadingProgress {
+        ReadingProgress(defaults: UserDefaults(suiteName: "hadith-tests-\(UUID().uuidString)")!)
+    }
+
+    func testMarkReadClosesTodayRing() {
+        let p = makeProgress()
+        XCTAssertFalse(p.hasReadToday())
+        p.markRead(id: 1, collection: "Sahih al-Bukhari")
+        XCTAssertTrue(p.hasReadToday())
+        XCTAssertTrue(p.isRead(id: 1, collection: "Sahih al-Bukhari"))
+    }
+
+    func testTotalReadCountsRealReads() {
+        let p = makeProgress()
+        p.markRead(id: 1, collection: "Sahih al-Bukhari")
+        p.markRead(id: 2, collection: "Sahih al-Bukhari")
+        p.markRead(id: 1, collection: "Sahih Muslim")
+        XCTAssertEqual(p.totalRead, 3)
+        XCTAssertEqual(p.readCount(in: "Sahih al-Bukhari"), 2)
+    }
+
+    func testMarkReadIsIdempotent() {
+        let p = makeProgress()
+        p.markRead(id: 7, collection: "Sahih Muslim")
+        p.markRead(id: 7, collection: "Sahih Muslim")
+        XCTAssertEqual(p.totalRead, 1)
+    }
+
+    func testProgressPersistsAcrossInstances() {
+        let suite = UserDefaults(suiteName: "hadith-tests-persist-\(UUID().uuidString)")!
+        let p1 = ReadingProgress(defaults: suite)
+        p1.markRead(id: 3, collection: "Sahih al-Bukhari")
+        let p2 = ReadingProgress(defaults: suite)
+        XCTAssertEqual(p2.totalRead, 1)
+        XCTAssertTrue(p2.hasReadToday())
+    }
+}

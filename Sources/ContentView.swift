@@ -4,11 +4,12 @@ import AppFactoryKit
 struct ContentView: View {
     @EnvironmentObject private var factory: AppFactory
     @StateObject private var store = HadithStore()
+    @StateObject private var progress = ReadingProgress()
 
     var body: some View {
         TabView {
-            TodayView(store: store).tabItem { Label("Today", systemImage: "sun.max") }
-            CollectionsView(store: store).tabItem { Label("Collections", systemImage: "books.vertical") }
+            TodayView(store: store, progress: progress).tabItem { Label("Today", systemImage: "sun.max") }
+            CollectionsView(store: store, progress: progress).tabItem { Label("Collections", systemImage: "books.vertical") }
             SearchView(store: store).tabItem { Label("Search", systemImage: "magnifyingglass") }
             BookmarksView(store: store).tabItem { Label("Saved", systemImage: "bookmark") }
         }
@@ -21,14 +22,17 @@ struct ContentView: View {
 private struct TodayView: View {
     @EnvironmentObject private var factory: AppFactory
     @ObservedObject var store: HadithStore
+    @ObservedObject var progress: ReadingProgress
     @State private var current: Hadith?
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    ReadingRingCard(progress: progress)
                     if let current {
                         HadithCard(hadith: current, store: store, big: true)
+                        markReadButton(for: current)
                     } else {
                         ProgressView().padding(.top, 80)
                     }
@@ -44,6 +48,23 @@ private struct TodayView: View {
         .task { if current == nil { current = await Task.detached { HadithLibrary.today() }.value } }
     }
 
+    @ViewBuilder
+    private func markReadButton(for hadith: Hadith) -> some View {
+        let done = progress.isRead(id: hadith.id, collection: hadith.collection)
+        Button {
+            guard !done else { return }
+            progress.markRead(id: hadith.id, collection: hadith.collection)
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        } label: {
+            Label(done ? "Read & reflected" : "Mark as read & reflected",
+                  systemImage: done ? "checkmark.circle.fill" : "circle")
+                .frame(maxWidth: .infinity, minHeight: 48)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(.green)
+        .disabled(done)
+    }
+
     private func surprise() {
         let cols = factory.subscriptions.isSubscribed ? HadithLibrary.collections : HadithLibrary.freeCollectionList
         Task { current = await Task.detached { HadithLibrary.random(in: cols) }.value }
@@ -55,12 +76,24 @@ private struct TodayView: View {
 private struct CollectionsView: View {
     @EnvironmentObject private var factory: AppFactory
     @ObservedObject var store: HadithStore
+    @ObservedObject var progress: ReadingProgress
 
     var body: some View {
         NavigationStack {
             List(HadithLibrary.collections) { c in
                 if c.isFree || factory.subscriptions.isSubscribed {
-                    NavigationLink(c.name) { CollectionDetail(collection: c, store: store) }
+                    NavigationLink {
+                        CollectionDetail(collection: c, store: store, progress: progress)
+                    } label: {
+                        HStack {
+                            Text(c.name)
+                            Spacer()
+                            if progress.readCount(in: c.name) > 0 {
+                                Text("\(progress.readCount(in: c.name)) read")
+                                    .font(.caption).foregroundStyle(.green)
+                            }
+                        }
+                    }
                 } else {
                     Button { factory.presentPaywall(placement: "collection_\(c.file)") } label: {
                         HStack { Text(c.name); Spacer(); Image(systemName: "lock.fill").foregroundStyle(.secondary) }
@@ -76,6 +109,7 @@ private struct CollectionsView: View {
 private struct CollectionDetail: View {
     let collection: HadithLibrary.Collection
     @ObservedObject var store: HadithStore
+    @ObservedObject var progress: ReadingProgress
     @State private var items: [Hadith] = []
     @State private var loading = true
 
@@ -84,8 +118,16 @@ private struct CollectionDetail: View {
             if loading {
                 ProgressView("Loading \(collection.name)…")
             } else {
-                List(items) { h in
-                    HadithRow(hadith: h, store: store)
+                List {
+                    if progress.readCount(in: collection.name) > 0 {
+                        Text("\(progress.readCount(in: collection.name)) of \(items.count) read & reflected on")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .listRowSeparator(.hidden)
+                    }
+                    ForEach(items) { h in
+                        HadithRow(hadith: h, store: store)
+                    }
                 }
                 .listStyle(.plain)
             }
@@ -171,6 +213,41 @@ private struct SearchView: View {
             let found = await Task.detached { HadithLibrary.search(q, in: cols) }.value
             await MainActor.run { results = found; searching = false }
         }
+    }
+}
+
+// MARK: - Reading ring (completion drive) + lifetime count (competence)
+
+private struct ReadingRingCard: View {
+    @ObservedObject var progress: ReadingProgress
+
+    var body: some View {
+        let readToday = progress.hasReadToday()
+        HStack(spacing: 16) {
+            ZStack {
+                Circle().stroke(Color.green.opacity(0.15), lineWidth: 8)
+                Circle()
+                    .trim(from: 0, to: readToday ? 1 : 0)
+                    .stroke(.green, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Image(systemName: readToday ? "checkmark" : "book")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(.green)
+            }
+            .frame(width: 52, height: 52)
+            .animation(.spring(duration: 0.5), value: readToday)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(readToday ? "Today's reading complete" : "Today's hadith awaits")
+                    .font(.subheadline.weight(.semibold))
+                Text("\(progress.totalRead) hadith\(progress.totalRead == 1 ? "" : "s") read & reflected on")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 16).fill(.green.opacity(0.10)))
     }
 }
 

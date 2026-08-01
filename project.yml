@@ -9,7 +9,7 @@ options:
 packages:
   AppFactoryKit:
     url: https://github.com/ZubeidHendricks/AppFactoryKit
-    exactVersion: "0.1.1"
+    exactVersion: "0.1.2"
 
 targets:
   HadithReader:
@@ -32,7 +32,7 @@ targets:
       base:
         PRODUCT_NAME: HadithReader
         PRODUCT_BUNDLE_IDENTIFIER: com.zubeid.hadithreader
-        MARKETING_VERSION: "1.0.0"
+        MARKETING_VERSION: "1.1.0"
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.0"
@@ -46,6 +46,7 @@ targets:
     sources:
       - Tests
       - path: Sources/Hadiths.swift
+      - path: Sources/ReadingProgress.swift
       - path: Resources/bukhari.json
     settings:
       base:
